@@ -59,6 +59,21 @@ export default async function handler(req, res) {
       competition: item.keyword_info?.competition_level ?? null,
     }))
 
+    // DataForSEO always returns HTTP 200, even on auth/billing failures —
+    // the real status is buried inside the JSON body. Surface it here so
+    // we can see exactly what went wrong instead of silently returning [].
+    if (keywords.length === 0) {
+      return res.status(200).json({
+        keywords: [],
+        debug: {
+          top_level_status_code: data?.status_code,
+          top_level_status_message: data?.status_message,
+          task_status_code: data?.tasks?.[0]?.status_code,
+          task_status_message: data?.tasks?.[0]?.status_message,
+        },
+      })
+    }
+
     return res.status(200).json({ keywords })
   } catch (err) {
     console.error('DataForSEO suggestions error:', err)
